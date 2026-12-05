@@ -7,19 +7,20 @@ interface Props {
   id: ColumnId
   label: string
   cards: CardType[]
+  lastAddedId: string | null
   onAddCard: () => void
   onCardClick: (card: CardType) => void
   onDeleteCard: (id: string) => void
 }
 
-export default function Column({ id, label, cards, onAddCard, onCardClick, onDeleteCard }: Props) {
+export default function Column({ id, label, cards, lastAddedId, onAddCard, onCardClick, onDeleteCard }: Props) {
   const { setNodeRef, isOver } = useDroppable({ id })
 
   return (
     <div className={`column${isOver ? ' column--over' : ''}`}>
       <div className="column-header">
         <span className="column-label">{label}</span>
-        <span className="column-count">{cards.length}</span>
+        {cards.length > 0 && <span className="column-count">{cards.length}</span>}
       </div>
 
       <div ref={setNodeRef} className="column-cards">
@@ -34,6 +35,7 @@ export default function Column({ id, label, cards, onAddCard, onCardClick, onDel
               <CardComponent
                 key={card.id}
                 card={card}
+                isNew={lastAddedId === card.id}
                 onClick={() => onCardClick(card)}
                 onDelete={onDeleteCard}
               />

@@ -3,13 +3,27 @@ import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { Card as CardType } from '../types'
 
+function formatDueDate(iso: string): string {
+  const due = new Date(iso + 'T00:00:00')
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const diff = Math.round((due.getTime() - today.getTime()) / 86_400_000)
+  if (diff === 0) return 'Today'
+  if (diff === 1) return 'Tomorrow'
+  if (diff === -1) return 'Yesterday'
+  if (diff > 0 && diff <= 6) return `in ${diff} days`
+  if (diff < 0 && diff >= -6) return `${Math.abs(diff)} days ago`
+  return due.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+}
+
 interface Props {
   card: CardType
+  isNew?: boolean
   onClick: () => void
   onDelete: (id: string) => void
 }
 
-export default function Card({ card, onClick, onDelete }: Props) {
+export default function Card({ card, isNew, onClick, onDelete }: Props) {
   const [confirming, setConfirming] = useState(false)
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: card.id,
@@ -48,14 +62,21 @@ export default function Card({ card, onClick, onDelete }: Props) {
     <div
       ref={setNodeRef}
       style={style}
-      className="card"
+      className={`card${isNew ? ' card--new' : ''}`}
       {...attributes}
-      {...listeners}
       onClick={onClick}
       role="button"
       tabIndex={0}
       onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') onClick() }}
     >
+      <div
+        className="card-drag-handle"
+        {...listeners}
+        onClick={e => e.stopPropagation()}
+        title="Drag to move"
+      >
+        ⠿
+      </div>
       <div className="card-title">{card.title}</div>
 
       <div className="card-meta">
@@ -68,9 +89,16 @@ export default function Card({ card, onClick, onDelete }: Props) {
         </span>
       </div>
 
-      {card.dueDate && (
-        <div className="card-due">📅 {card.dueDate}</div>
-      )}
+      {card.dueDate && (() => {
+        const due = new Date(card.dueDate + 'T00:00:00')
+        const today = new Date(); today.setHours(0, 0, 0, 0)
+        const isOverdue = due < today
+        return (
+          <div className={`card-due${isOverdue ? ' card-due--overdue' : ''}`}>
+            📅 {formatDueDate(card.dueDate)}
+          </div>
+        )
+      })()}
 
       {!confirming ? (
         <button

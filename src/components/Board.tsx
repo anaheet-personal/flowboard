@@ -24,15 +24,23 @@ interface ModalState {
 export default function Board() {
   const [cards, setCards] = useState<Card[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [lastAddedId, setLastAddedId] = useState<string | null>(null)
   const [modal, setModal] = useState<ModalState>({
     open: false,
     card: null,
     defaultColumnId: 'backlog',
   })
 
+  function showError(msg: string) {
+    setError(msg)
+    setTimeout(() => setError(null), 5000)
+  }
+
   useEffect(() => {
     fetchCards()
       .then(setCards)
+      .catch(() => showError('Failed to load board. Refresh to try again.'))
       .finally(() => setLoading(false))
   }, [])
 
@@ -50,26 +58,46 @@ export default function Board() {
 
   async function handleSave(card: Card) {
     const exists = cards.some(c => c.id === card.id)
-    if (exists) {
-      await updateCard(card)
-      setCards(prev => prev.map(c => c.id === card.id ? card : c))
-    } else {
-      const colCards = cards.filter(c => c.columnId === card.columnId)
-      const created = await createCard(card, colCards.length)
-      setCards(prev => [...prev, created])
+    const snapshot = cards
+    try {
+      if (exists) {
+        setCards(prev => prev.map(c => c.id === card.id ? card : c))
+        await updateCard(card)
+      } else {
+        const colCards = cards.filter(c => c.columnId === card.columnId)
+        const created = await createCard(card, colCards.length)
+        setCards(prev => [...prev, created])
+        setLastAddedId(created.id)
+        setTimeout(() => setLastAddedId(null), 1200)
+      }
+      setModal(m => ({ ...m, open: false }))
+    } catch {
+      setCards(snapshot)
+      showError('Could not save card. Please try again.')
     }
-    setModal(m => ({ ...m, open: false }))
   }
 
   async function handleDelete(id: string) {
-    await deleteCard(id)
-    setCards(prev => prev.filter(c => c.id !== id))
-    setModal(m => ({ ...m, open: false }))
+    const snapshot = cards
+    try {
+      setCards(prev => prev.filter(c => c.id !== id))
+      setModal(m => ({ ...m, open: false }))
+      await deleteCard(id)
+    } catch {
+      setCards(snapshot)
+      showError('Could not delete card. Please try again.')
+    }
   }
 
   async function handleDeleteFromCard(id: string) {
-    await deleteCard(id)
-    setCards(prev => prev.filter(c => c.id !== id))
+    const snapshot = cards
+    try {
+      setCards(prev => prev.filter(c => c.id !== id))
+      await deleteCard(id)
+    } catch {
+      setCards(snapshot)
+      showError('Could not delete card. Please try again.')
+    }
   }
 
   const handleClose = useCallback(() => {
@@ -114,22 +142,28 @@ export default function Board() {
     }
 
     const overCard = cards.find(c => c.id === overId)
+    const snapshot = cards
 
-    if (overCard && activeCard.columnId === overCard.columnId) {
-      const colCards = cards.filter(c => c.columnId === activeCard.columnId)
-      const others = cards.filter(c => c.columnId !== activeCard.columnId)
-      const oldIdx = colCards.findIndex(c => c.id === activeId)
-      const newIdx = colCards.findIndex(c => c.id === overId)
-      const reordered = arrayMove(colCards, oldIdx, newIdx).map((c, i) => ({ ...c, position: i }))
-      setCards([...others, ...reordered])
-      await Promise.all(reordered.map(c => moveCard(c.id, c.columnId, c.position)))
-    } else {
-      const colCards = cards.filter(c => c.columnId === overColumnId as ColumnId)
-      const position = colCards.length
-      setCards(prev =>
-        prev.map(c => c.id === activeId ? { ...c, columnId: overColumnId as ColumnId, position } : c)
-      )
-      await moveCard(activeId, overColumnId as ColumnId, position)
+    try {
+      if (overCard && activeCard.columnId === overCard.columnId) {
+        const colCards = cards.filter(c => c.columnId === activeCard.columnId)
+        const others = cards.filter(c => c.columnId !== activeCard.columnId)
+        const oldIdx = colCards.findIndex(c => c.id === activeId)
+        const newIdx = colCards.findIndex(c => c.id === overId)
+        const reordered = arrayMove(colCards, oldIdx, newIdx).map((c, i) => ({ ...c, position: i }))
+        setCards([...others, ...reordered])
+        await Promise.all(reordered.map(c => moveCard(c.id, c.columnId, c.position)))
+      } else {
+        const colCards = cards.filter(c => c.columnId === overColumnId as ColumnId)
+        const position = colCards.length
+        setCards(prev =>
+          prev.map(c => c.id === activeId ? { ...c, columnId: overColumnId as ColumnId, position } : c)
+        )
+        await moveCard(activeId, overColumnId as ColumnId, position)
+      }
+    } catch {
+      setCards(snapshot)
+      showError('Could not move card. Please try again.')
     }
   }
 
@@ -146,7 +180,25 @@ export default function Board() {
             <span className="navbar-logo-text">FlowBoard</span>
           </div>
         </nav>
-        <div className="board-loading">Loading…</div>
+        <nav className="navbar-secondary">
+          <span className="navbar-breadcrumb">Boards</span>
+          <span className="navbar-breadcrumb-sep">/</span>
+          <span className="navbar-board-name">Flowboard</span>
+        </nav>
+        <div className="board">
+          {COLUMNS.map(col => (
+            <div key={col.id} className="column">
+              <div className="column-header">
+                <span className="column-label">{col.label}</span>
+              </div>
+              <div className="column-cards">
+                <div className="skeleton-card" />
+                <div className="skeleton-card skeleton-card--short" />
+                <div className="skeleton-card" />
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
     )
   }
@@ -177,6 +229,13 @@ export default function Board() {
         <span className="navbar-board-meta">{totalCards} {totalCards === 1 ? 'card' : 'cards'}</span>
       </nav>
 
+      {error && (
+        <div className="error-banner" role="alert">
+          <span>{error}</span>
+          <button onClick={() => setError(null)} aria-label="Dismiss">×</button>
+        </div>
+      )}
+
       <DndContext
         sensors={sensors}
         collisionDetection={closestCorners}
@@ -189,7 +248,8 @@ export default function Board() {
               key={col.id}
               id={col.id}
               label={col.label}
-              cards={cards.filter(c => c.columnId === col.id)}
+              cards={cards.filter(c => c.columnId === col.id).sort((a, b) => a.position - b.position)}
+              lastAddedId={lastAddedId}
               onAddCard={() => openAdd(col.id)}
               onCardClick={openEdit}
               onDeleteCard={handleDeleteFromCard}

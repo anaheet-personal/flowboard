@@ -76,16 +76,6 @@ export default function CardModal({ card, defaultColumnId, onSave, onDelete, onC
             />
           </label>
 
-          <label>
-            Assignee
-            <input
-              value={assignee}
-              onChange={e => setAssignee(e.target.value)}
-              placeholder="Name"
-              required
-            />
-          </label>
-
           <div className="modal-row">
             <label>
               Priority
@@ -104,6 +94,16 @@ export default function CardModal({ card, defaultColumnId, onSave, onDelete, onC
               />
             </label>
           </div>
+
+          <label>
+            Assignee
+            <input
+              value={assignee}
+              onChange={e => setAssignee(e.target.value)}
+              placeholder="Name"
+              required
+            />
+          </label>
 
           <hr className="modal-divider" />
 
