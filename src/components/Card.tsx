@@ -58,6 +58,9 @@ export default function Card({ card, isNew, onClick, onDelete }: Props) {
     .slice(0, 2)
     .toUpperCase()
 
+  const dueDateLabel = card.dueDate ? `, due ${formatDueDate(card.dueDate)}` : ''
+  const cardLabel = `${card.title}. Priority: ${card.priority}. Assigned to ${card.assignee}${dueDateLabel}. Press Enter to edit.`
+
   return (
     <div
       ref={setNodeRef}
@@ -67,24 +70,27 @@ export default function Card({ card, isNew, onClick, onDelete }: Props) {
       onClick={onClick}
       role="button"
       tabIndex={0}
-      onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') onClick() }}
+      aria-label={cardLabel}
+      onKeyDown={e => { if (e.key === 'Enter') onClick() }}
     >
       <div
         className="card-drag-handle"
         {...listeners}
         onClick={e => e.stopPropagation()}
-        title="Drag to move"
+        aria-label="Drag to reorder"
+        tabIndex={0}
+        role="button"
       >
-        ⠿
+        <span aria-hidden="true">⠿</span>
       </div>
-      <div className="card-title">{card.title}</div>
+      <div className="card-title" aria-hidden="true">{card.title}</div>
 
-      <div className="card-meta">
+      <div className="card-meta" aria-hidden="true">
         <span className={`priority-badge priority-badge--${card.priority.toLowerCase()}`}>
           {card.priority}
         </span>
         <span className="card-assignee">
-          <span className="avatar-chip">{initials}</span>
+          <span className="avatar-chip" aria-hidden="true">{initials}</span>
           {card.assignee}
         </span>
       </div>
@@ -94,8 +100,8 @@ export default function Card({ card, isNew, onClick, onDelete }: Props) {
         const today = new Date(); today.setHours(0, 0, 0, 0)
         const isOverdue = due < today
         return (
-          <div className={`card-due${isOverdue ? ' card-due--overdue' : ''}`}>
-            📅 {formatDueDate(card.dueDate)}
+          <div className={`card-due${isOverdue ? ' card-due--overdue' : ''}`} aria-hidden="true">
+            <span aria-hidden="true">📅</span>{' '}{formatDueDate(card.dueDate)}
           </div>
         )
       })()}
@@ -104,15 +110,28 @@ export default function Card({ card, isNew, onClick, onDelete }: Props) {
         <button
           className="card-delete-btn"
           onClick={handleDeleteClick}
-          aria-label="Delete card"
+          aria-label={`Delete "${card.title}"`}
+          tabIndex={-1}
         >
           ×
         </button>
       ) : (
         <div className="card-delete-confirm" onClick={e => e.stopPropagation()}>
-          <span>Delete?</span>
-          <button className="btn-confirm-yes" onClick={handleConfirm}>Yes</button>
-          <button className="btn-confirm-no" onClick={handleCancelDelete}>No</button>
+          <span id={`delete-confirm-${card.id}`}>Delete?</span>
+          <button
+            className="btn-confirm-yes"
+            onClick={handleConfirm}
+            aria-label={`Confirm delete "${card.title}"`}
+          >
+            Yes
+          </button>
+          <button
+            className="btn-confirm-no"
+            onClick={handleCancelDelete}
+            aria-label="Cancel delete"
+          >
+            No
+          </button>
         </div>
       )}
     </div>

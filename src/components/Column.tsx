@@ -17,15 +17,26 @@ export default function Column({ id, label, cards, lastAddedId, onAddCard, onCar
   const { setNodeRef, isOver } = useDroppable({ id })
 
   return (
-    <div className={`column${isOver ? ' column--over' : ''}`}>
+    <div
+      className={`column${isOver ? ' column--over' : ''}`}
+      role="region"
+      aria-label={`${label} column`}
+    >
       <div className="column-header">
         <span className="column-label">{label}</span>
-        {cards.length > 0 && <span className="column-count">{cards.length}</span>}
+        {cards.length > 0 && (
+          <span
+            className="column-count"
+            aria-label={`${cards.length} ${cards.length === 1 ? 'card' : 'cards'}`}
+          >
+            {cards.length}
+          </span>
+        )}
       </div>
 
-      <div ref={setNodeRef} className="column-cards">
+      <div ref={setNodeRef} className="column-cards" role="list">
         {cards.length === 0 ? (
-          <div className="column-empty">
+          <div className="column-empty" role="listitem">
             <img src="/icons/empty.svg" alt="" />
             <p>Drop a card here or add one below</p>
           </div>
@@ -44,7 +55,11 @@ export default function Column({ id, label, cards, lastAddedId, onAddCard, onCar
         )}
       </div>
 
-      <button className="add-card-btn" onClick={onAddCard}>
+      <button
+        className="add-card-btn"
+        onClick={onAddCard}
+        aria-label={`Add card to ${label}`}
+      >
         <img src="/icons/add.svg" alt="" />
         Add card
       </button>

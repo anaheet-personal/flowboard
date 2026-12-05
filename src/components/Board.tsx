@@ -4,12 +4,13 @@ import {
   DndContext,
   type DragEndEvent,
   type DragOverEvent,
+  KeyboardSensor,
   PointerSensor,
   useSensor,
   useSensors,
   closestCorners,
 } from '@dnd-kit/core'
-import { arrayMove } from '@dnd-kit/sortable'
+import { arrayMove, sortableKeyboardCoordinates } from '@dnd-kit/sortable'
 import type { Card, ColumnId } from '../types'
 import { COLUMNS } from '../types'
 import { fetchCards, createCard, updateCard, deleteCard, moveCard } from '../lib/cards'
@@ -28,6 +29,7 @@ export default function Board({ session }: { session: Session }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [lastAddedId, setLastAddedId] = useState<string | null>(null)
+  const [dndAnnouncement, setDndAnnouncement] = useState('')
   const [modal, setModal] = useState<ModalState>({
     open: false,
     card: null,
@@ -47,7 +49,8 @@ export default function Board({ session }: { session: Session }) {
   }, [])
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   )
 
   function openAdd(columnId: ColumnId) {
@@ -163,6 +166,9 @@ export default function Board({ session }: { session: Session }) {
         )
         await moveCard(activeId, overColumnId as ColumnId, position)
       }
+      const targetLabel = COLUMNS.find(c => c.id === overColumnId)?.label ?? overColumnId
+      setDndAnnouncement(`Card moved to ${targetLabel}`)
+      setTimeout(() => setDndAnnouncement(''), 1000)
     } catch {
       setCards(snapshot)
       showError('Could not move card. Please try again.')
@@ -219,27 +225,36 @@ export default function Board({ session }: { session: Session }) {
         </div>
         <div className="navbar-actions">
           <a href="#/design-system" className="navbar-nav-link" style={{ fontSize: '14px' }}>Design System</a>
-          <span className="navbar-avatar" title={session.user.email}>
+          <span
+            className="navbar-avatar"
+            role="img"
+            aria-label={`Signed in as ${session.user.email}`}
+          >
             {(session.user.email?.[0] ?? '?').toUpperCase()}
           </span>
           <button className="navbar-signout" onClick={() => supabase.auth.signOut()}>Sign out</button>
         </div>
       </nav>
 
-      <nav className="navbar-secondary">
+      <nav className="navbar-secondary" aria-label="Breadcrumb">
         <span className="navbar-breadcrumb">Boards</span>
-        <span className="navbar-breadcrumb-sep">/</span>
-        <span className="navbar-board-name">Flowboard</span>
+        <span className="navbar-breadcrumb-sep" aria-hidden="true">/</span>
+        <span className="navbar-board-name" aria-current="page">Flowboard</span>
         <span className="navbar-board-meta">{totalCards} {totalCards === 1 ? 'card' : 'cards'}</span>
       </nav>
 
       {error && (
-        <div className="error-banner" role="alert">
+        <div className="error-banner" role="alert" aria-live="assertive">
           <span>{error}</span>
-          <button onClick={() => setError(null)} aria-label="Dismiss">×</button>
+          <button onClick={() => setError(null)} aria-label="Dismiss error">×</button>
         </div>
       )}
 
+      <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
+        {dndAnnouncement}
+      </div>
+
+      <main id="main-content">
       <DndContext
         sensors={sensors}
         collisionDetection={closestCorners}
@@ -261,6 +276,7 @@ export default function Board({ session }: { session: Session }) {
           ))}
         </div>
       </DndContext>
+      </main>
 
       {modal.open && (
         <CardModal

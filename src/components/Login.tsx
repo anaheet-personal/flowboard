@@ -37,7 +37,7 @@ export default function Login() {
   }
 
   return (
-    <div className="login-wrapper">
+    <main id="main-content" className="login-wrapper">
       <div className="login-card">
         <div className="login-logo">
           <div className="navbar-logo-icon">
@@ -46,37 +46,49 @@ export default function Login() {
           <span className="login-logo-text">FlowBoard</span>
         </div>
 
-        <h2 className="login-heading">
+        <h1 className="login-heading">
           {mode === 'signin' ? 'Sign in to your board' : 'Create your account'}
-        </h2>
+        </h1>
 
-        <form onSubmit={handleSubmit} className="login-form">
-          <label>
+        <form onSubmit={handleSubmit} className="login-form" noValidate>
+          <label htmlFor="login-email">
             Email
             <input
+              id="login-email"
               type="email"
               value={email}
               onChange={e => setEmail(e.target.value)}
               placeholder="you@example.com"
               required
               autoFocus
+              autoComplete="email"
             />
           </label>
 
-          <label>
+          <label htmlFor="login-password">
             Password
             <input
+              id="login-password"
               type="password"
               value={password}
               onChange={e => setPassword(e.target.value)}
               placeholder="••••••••"
               minLength={6}
               required
+              autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+              aria-describedby={mode === 'signup' ? 'password-hint' : undefined}
             />
+            {mode === 'signup' && (
+              <span id="password-hint" className="field-hint">Minimum 6 characters</span>
+            )}
           </label>
 
-          {error && <div className="login-error">{error}</div>}
-          {success && <div className="login-success">{success}</div>}
+          {error && (
+            <div className="login-error" role="alert" aria-live="assertive">{error}</div>
+          )}
+          {success && (
+            <div className="login-success" role="status" aria-live="polite">{success}</div>
+          )}
 
           <button type="submit" className="btn-primary login-submit" disabled={loading}>
             {loading ? 'Please wait…' : mode === 'signin' ? 'Sign in' : 'Create account'}
@@ -90,6 +102,6 @@ export default function Login() {
           </button>
         </p>
       </div>
-    </div>
+    </main>
   )
 }

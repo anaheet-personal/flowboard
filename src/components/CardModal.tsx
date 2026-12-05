@@ -20,13 +20,35 @@ export default function CardModal({ card, defaultColumnId, onSave, onDelete, onC
   const [dueDate, setDueDate] = useState(card?.dueDate ?? '')
   const [description, setDescription] = useState(card?.description ?? '')
   const [confirmingDelete, setConfirmingDelete] = useState(false)
+  const [fieldErrors, setFieldErrors] = useState<{ title?: string; assignee?: string }>({})
   const backdropRef = useRef<HTMLDivElement>(null)
+  const modalRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
+
+  // Focus trap
+  useEffect(() => {
+    const modal = modalRef.current
+    if (!modal) return
+    const selector = 'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== 'Tab') return
+      const focusable = Array.from(modal.querySelectorAll<HTMLElement>(selector))
+      const first = focusable[0]
+      const last = focusable[focusable.length - 1]
+      if (e.shiftKey) {
+        if (document.activeElement === first) { e.preventDefault(); last.focus() }
+      } else {
+        if (document.activeElement === last) { e.preventDefault(); first.focus() }
+      }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => document.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   function handleBackdropClick(e: React.MouseEvent<HTMLDivElement>) {
     if (e.target === backdropRef.current) onClose()
@@ -39,12 +61,20 @@ export default function CardModal({ card, defaultColumnId, onSave, onDelete, onC
     const trimmedTitle = title.trim()
     const trimmedAssignee = assignee.trim()
     const trimmedDescription = description.trim()
-    if (
-      !trimmedTitle || trimmedTitle.length > 255 ||
-      !trimmedAssignee || trimmedAssignee.length > 100 ||
-      trimmedDescription.length > 2000 ||
-      !VALID_PRIORITIES.includes(priority)
-    ) return
+    const newErrors: typeof fieldErrors = {}
+
+    if (!trimmedTitle) newErrors.title = 'Name is required'
+    else if (trimmedTitle.length > 255) newErrors.title = 'Name must be 255 characters or fewer'
+
+    if (!trimmedAssignee) newErrors.assignee = 'Assignee is required'
+    else if (trimmedAssignee.length > 100) newErrors.assignee = 'Assignee must be 100 characters or fewer'
+
+    if (Object.keys(newErrors).length > 0 || trimmedDescription.length > 2000 || !VALID_PRIORITIES.includes(priority)) {
+      setFieldErrors(newErrors)
+      return
+    }
+
+    setFieldErrors({})
     onSave({
       id: card?.id ?? randomId(),
       columnId: card?.columnId ?? defaultColumnId,
@@ -59,28 +89,42 @@ export default function CardModal({ card, defaultColumnId, onSave, onDelete, onC
 
   return (
     <div className="modal-backdrop" ref={backdropRef} onClick={handleBackdropClick}>
-      <div className="modal" role="dialog" aria-modal="true">
+      <div
+        className="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-heading"
+        ref={modalRef}
+      >
         <div className="modal-header">
-          <h2>{card ? 'Edit Card' : 'New Card'}</h2>
-          <button className="modal-close" onClick={onClose} aria-label="Close">×</button>
+          <h2 id="modal-heading">{card ? 'Edit Card' : 'New Card'}</h2>
+          <button className="modal-close" onClick={onClose} aria-label="Close dialog">×</button>
         </div>
 
-        <form onSubmit={handleSubmit} className="modal-form">
-          <label>
+        <form onSubmit={handleSubmit} className="modal-form" noValidate>
+          <label htmlFor="card-title">
             Name
             <input
+              id="card-title"
               autoFocus
               value={title}
-              onChange={e => setTitle(e.target.value)}
+              onChange={e => { setTitle(e.target.value); setFieldErrors(prev => ({ ...prev, title: undefined })) }}
               placeholder="Enter card name..."
               maxLength={255}
               required
+              aria-required="true"
+              aria-invalid={!!fieldErrors.title}
+              aria-describedby={fieldErrors.title ? 'card-title-error' : undefined}
             />
+            {fieldErrors.title && (
+              <span id="card-title-error" className="field-error" role="alert">{fieldErrors.title}</span>
+            )}
           </label>
 
-          <label>
+          <label htmlFor="card-description">
             Description
             <textarea
+              id="card-description"
               value={description}
               onChange={e => setDescription(e.target.value)}
               placeholder="Add a description..."
@@ -89,17 +133,18 @@ export default function CardModal({ card, defaultColumnId, onSave, onDelete, onC
           </label>
 
           <div className="modal-row">
-            <label>
+            <label htmlFor="card-priority">
               Priority
-              <select value={priority} onChange={e => setPriority(e.target.value as Priority)}>
+              <select id="card-priority" value={priority} onChange={e => setPriority(e.target.value as Priority)}>
                 <option value="High">High</option>
                 <option value="Medium">Medium</option>
                 <option value="Low">Low</option>
               </select>
             </label>
-            <label>
+            <label htmlFor="card-due-date">
               Due Date
               <input
+                id="card-due-date"
                 type="date"
                 value={dueDate}
                 onChange={e => setDueDate(e.target.value)}
@@ -107,15 +152,22 @@ export default function CardModal({ card, defaultColumnId, onSave, onDelete, onC
             </label>
           </div>
 
-          <label>
+          <label htmlFor="card-assignee">
             Assignee
             <input
+              id="card-assignee"
               value={assignee}
-              onChange={e => setAssignee(e.target.value)}
+              onChange={e => { setAssignee(e.target.value); setFieldErrors(prev => ({ ...prev, assignee: undefined })) }}
               placeholder="Name"
               maxLength={100}
               required
+              aria-required="true"
+              aria-invalid={!!fieldErrors.assignee}
+              aria-describedby={fieldErrors.assignee ? 'card-assignee-error' : undefined}
             />
+            {fieldErrors.assignee && (
+              <span id="card-assignee-error" className="field-error" role="alert">{fieldErrors.assignee}</span>
+            )}
           </label>
 
           <hr className="modal-divider" />

@@ -835,3 +835,75 @@
 .btn-danger:hover {
   background: var(--color-danger-bg);
 }
+
+/* ── Accessibility: focus-visible indicators ── */
+
+.card:focus-visible,
+.card-drag-handle:focus-visible,
+.add-card-btn:focus-visible,
+.modal-close:focus-visible,
+.btn-primary:focus-visible,
+.btn-ghost:focus-visible,
+.btn-danger:focus-visible,
+.btn-danger-text:focus-visible,
+.btn-confirm-yes:focus-visible,
+.btn-confirm-no:focus-visible,
+.navbar-nav-link:focus-visible,
+.navbar-signout:focus-visible,
+.login-toggle button:focus-visible,
+.login-submit:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.card-delete-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  opacity: 1;
+}
+
+/* Show delete button when card is focused via keyboard */
+.card:focus-within .card-delete-btn {
+  opacity: 1;
+}
+
+/* ── Form input / textarea / select focus ── */
+
+.modal-form input:focus-visible,
+.modal-form textarea:focus-visible,
+.modal-form select:focus-visible,
+.login-form input:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: -1px;
+  border-color: var(--color-primary);
+}
+
+/* ── Inline validation messages ── */
+
+.field-error {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--color-danger);
+  font-weight: 500;
+}
+
+.field-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--color-muted);
+}
+
+/* ── Reduced motion ── */
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-card {
+    animation: none;
+  }
+
+  .card--new {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--color-primary);
+  }
+}
