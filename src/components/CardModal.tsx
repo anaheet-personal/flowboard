@@ -32,17 +32,27 @@ export default function CardModal({ card, defaultColumnId, onSave, onDelete, onC
     if (e.target === backdropRef.current) onClose()
   }
 
+  const VALID_PRIORITIES: Priority[] = ['High', 'Medium', 'Low']
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!title.trim() || !assignee.trim()) return
+    const trimmedTitle = title.trim()
+    const trimmedAssignee = assignee.trim()
+    const trimmedDescription = description.trim()
+    if (
+      !trimmedTitle || trimmedTitle.length > 255 ||
+      !trimmedAssignee || trimmedAssignee.length > 100 ||
+      trimmedDescription.length > 2000 ||
+      !VALID_PRIORITIES.includes(priority)
+    ) return
     onSave({
       id: card?.id ?? randomId(),
       columnId: card?.columnId ?? defaultColumnId,
-      title: title.trim(),
-      assignee: assignee.trim(),
+      title: trimmedTitle,
+      assignee: trimmedAssignee,
       priority,
       dueDate,
-      description: description.trim(),
+      description: trimmedDescription,
       position: card?.position ?? 0,
     })
   }
@@ -63,6 +73,7 @@ export default function CardModal({ card, defaultColumnId, onSave, onDelete, onC
               value={title}
               onChange={e => setTitle(e.target.value)}
               placeholder="Enter card name..."
+              maxLength={255}
               required
             />
           </label>
@@ -73,6 +84,7 @@ export default function CardModal({ card, defaultColumnId, onSave, onDelete, onC
               value={description}
               onChange={e => setDescription(e.target.value)}
               placeholder="Add a description..."
+              maxLength={2000}
             />
           </label>
 
@@ -101,6 +113,7 @@ export default function CardModal({ card, defaultColumnId, onSave, onDelete, onC
               value={assignee}
               onChange={e => setAssignee(e.target.value)}
               placeholder="Name"
+              maxLength={100}
               required
             />
           </label>
