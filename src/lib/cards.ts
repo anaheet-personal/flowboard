@@ -35,7 +35,7 @@ export async function fetchCards(): Promise<Card[]> {
   return (data as DbCard[]).map(toCard)
 }
 
-export async function createCard(card: Omit<Card, 'id' | 'position'>, position: number): Promise<Card> {
+export async function createCard(card: Omit<Card, 'id' | 'position'>, position: number, userId: string): Promise<Card> {
   const { data, error } = await supabase
     .from('cards')
     .insert({
@@ -46,6 +46,7 @@ export async function createCard(card: Omit<Card, 'id' | 'position'>, position: 
       column_id: card.columnId,
       position,
       description: card.description || null,
+      user_id: userId,
     })
     .select()
     .single()

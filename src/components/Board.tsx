@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from 'react'
+import type { Session } from '@supabase/supabase-js'
 import {
   DndContext,
   type DragEndEvent,
@@ -12,6 +13,7 @@ import { arrayMove } from '@dnd-kit/sortable'
 import type { Card, ColumnId } from '../types'
 import { COLUMNS } from '../types'
 import { fetchCards, createCard, updateCard, deleteCard, moveCard } from '../lib/cards'
+import { supabase } from '../lib/supabase'
 import Column from './Column'
 import CardModal from './CardModal'
 
@@ -21,7 +23,7 @@ interface ModalState {
   defaultColumnId: ColumnId
 }
 
-export default function Board() {
+export default function Board({ session }: { session: Session }) {
   const [cards, setCards] = useState<Card[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -65,7 +67,7 @@ export default function Board() {
         await updateCard(card)
       } else {
         const colCards = cards.filter(c => c.columnId === card.columnId)
-        const created = await createCard(card, colCards.length)
+        const created = await createCard(card, colCards.length, session.user.id)
         setCards(prev => [...prev, created])
         setLastAddedId(created.id)
         setTimeout(() => setLastAddedId(null), 1200)
@@ -217,8 +219,10 @@ export default function Board() {
         </div>
         <div className="navbar-actions">
           <a href="#/design-system" className="navbar-nav-link" style={{ fontSize: '14px' }}>Design System</a>
-          <span className="navbar-avatar">A</span>
-          <span className="navbar-signout">Sign out</span>
+          <span className="navbar-avatar" title={session.user.email}>
+            {(session.user.email?.[0] ?? '?').toUpperCase()}
+          </span>
+          <button className="navbar-signout" onClick={() => supabase.auth.signOut()}>Sign out</button>
         </div>
       </nav>
 
